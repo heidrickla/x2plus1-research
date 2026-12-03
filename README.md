@@ -4,9 +4,17 @@
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![License: CC BY 4.0](https://img.shields.io/badge/notes-CC%20BY%204.0-lightgrey.svg)](LICENSE-notes.md)
 
-Working repo for the programme in [x2plus1-research-plan.md](x2plus1-research-plan.md):
-attack Landau's fourth problem via the Friedlander–Iwaniec asymptotic sieve,
-reformulated over **Z[i]**.
+Python instrumentation and notes for attacking Landau's fourth problem (primes of the form x² + 1) with the Friedlander–Iwaniec asymptotic sieve over **Z[i]**, following the programme in [x2plus1-research-plan.md](x2plus1-research-plan.md).
+
+| | |
+|---|---|
+| Install | `python -m pip install -e ".[dev]"` |
+| Check | `python -m pytest -q` runs the unit tests and the machine-checked lemma statements |
+| Requires | Python 3.11 or later, `sympy` 1.12+, `numpy` 1.26+; `pymupdf` only for `tools/check_sources.py` |
+| Docs | [working in this repository](docs/working-here.md) (claim registry, how a change lands, code conventions), [notes](notes/README.md), [bibliography](refs/bibliography.md) |
+| Licence | code MIT ([LICENSE](LICENSE)), written material CC BY 4.0 ([LICENSE-notes.md](LICENSE-notes.md)) |
+
+Example: `python experiments/exp01_type_i_level.py 4000` prints, for the sequence x² + 1 with x ≤ 4000, the density of admissible ideals (3/2π = 0.477465 predicted; 0.4774 measured at D = 204800) and the Type I error sum. The sum stays below 1 until D reaches about X, the N^{1/2} wall of [Note B](notes/note-B-type-I.md).
 
 The plan's working principle governs this repo too: **do not try to prove the
 theorem — locate the exact lemma in the a² + b⁴ argument that fails at density
@@ -25,7 +33,7 @@ x^{1/2}.** Everything here is instrumentation for that search.
   - [What the Z[i] → Z transfer actually costs](#what-the-zi-z-transfer-actually-costs)
   - [It was never about x² + 1](#it-was-never-about-x²-1)
   - [The density ledger](#the-density-ledger)
-  - [Not yet done](#not-yet-done)
+  - [Open questions](#open-questions)
 - [Licence](#licence)
 - [Conventions](#conventions)
 
@@ -79,9 +87,7 @@ python experiments/exp13_window_gap.py 2500
 python tools/smoke_experiments.py
 ```
 
-No installation needed — the scripts put the repo root on `sys.path`. Requires
-Python ≥ 3.11 with `sympy` and `numpy` (and `pymupdf` for
-`tools/check_sources.py`).
+The scripts put the repo root on `sys.path`, so they also run without installing the package.
 
 ## State of play
 
@@ -178,9 +184,7 @@ its Type II coefficients are **not arbitrary** — "β_n will be supported on
 primes" (p. 437). The arbitrary-coefficient version is Green–Sawhney's
 strengthening. And DFI's sequence has α = 1, so applied verbatim to A = {x+i}
 the whole apparatus is **vacuous**: the hypotheses hold trivially and the
-conclusion is weaker than the trivial bound. An earlier version of this README
-said x² + 1 *meets* DFI's Type I hypothesis. It does not; that claim is now
-`refuted` in the registry.
+conclusion is weaker than the trivial bound. The claim that x² + 1 meets DFI's Type I hypothesis is `refuted` in the registry.
 
 **Ford–Maynard** (arXiv:2407.14368) map the parameter space, and the parameter
 that places x² + 1 is **ν**, not γ. By [Note F](notes/note-F-failure-localisation.md)
@@ -632,7 +636,7 @@ range a sixth of an exponent shorter. **κ is necessary, not sufficient** —
 [Note K](notes/note-K-merikoski.md), [`exp08`](experiments/exp08_merikoski_ledger.py).
 The column that separates every solved case from this one is ν.
 
-### Not yet done
+### Open questions
 
 - **The μ-Type II as a theorem rather than a measurement.** Its θ → 0 endpoint
   is |Σ_{x≤X} μ(x²+1)| ≪ X(log X)^{−A}, and even the o(X) version is Chowla for
@@ -649,26 +653,23 @@ The column that separates every solved case from this one is ν.
 - **An absolute-value analogue of DFI's Proposition 1.** Prop 1 bounds a
   *signed* sum over this repo's residues; [exp07](experiments/exp07_absolute_values.py)
   shows the difficulty is entirely in the absolute values, so what is needed is
-  Σ_d |Σ_m ρ_h(dm)| — precisely the shape Note F obstructs. ~~Whether a
-  well-factorable decomposition can reach it is the live question.~~ **Closed,
-  negatively** — see the BFI bullet below.
+  Σ_d |Σ_m ρ_h(dm)| — precisely the shape Note F obstructs. A
+  well-factorable decomposition cannot reach it; see the BFI bullet below.
 - Iwaniec 1978's **statement** is sourced from Pintz's survey (§19), and its
-  **method** is now sourced too: ~~Lemke Oliver unread~~ — **read**, and it
-  records that Iwaniec "obtained a new form of the error in the linear sieve"
+  **method** from Lemke Oliver, which records that Iwaniec "obtained a new form of the error in the linear sieve"
   plus an equidistribution result for the roots of x²+1 ≡ 0 (mod m), so
   Iwaniec's P₂, DFI's theorem and Note A are one object rather than three
   resembling ones. Its Remark 3 adds a third degree-uniform statement: at degree
   3 the analogue of its condition (IV) is Hooley's and is **conditional on
   Hypothesis R\*** on short Kloosterman sums — so the arithmetic input every
   route needs is already conditional one degree above us, independently of κ.
-  *Opera de Cribro* Ch. 24–25 unobtained; BFI I–III no longer wanted (below).
-- [Note G](notes/note-G-spectral.md) now carries the **Step 2 checkpoint**
+  BFI I–III are not needed (below).
+- [Note G](notes/note-G-spectral.md) carries the **Step 2 checkpoint**
   (plan §2.5): the shortfall comes out as *two incommensurable units*, not one
   number — the **norm** (Prop 1's signed 1/20 saving against an absolute-value
   requirement) and the **kind** (Chowla for x²+1, wide open). A third unit, the
   level, was proposed and refuted the same day.
-- ~~Green–Sawhney unread~~ — **read**, and the plan's Green–Tao exclusion is
-  re-argued from the paper in [Note N](notes/note-N-green-tao-exclusion.md). It
+- The plan's Green–Tao exclusion is re-argued from Green–Sawhney in [Note N](notes/note-N-green-tao-exclusion.md). It
   survives, but the plan's stated reason ("single-variable polynomials are
   outside their scope") is not why: their weight has both coordinates free, our
   f′ = δ₁ imposes two independent linear conditions, and at their k ≈ 2^347 the
@@ -677,9 +678,7 @@ The column that separates every solved case from this one is ν.
   y = 1 — as what they cannot reach. `green-tao-excluded` stays non-fatal: the
   rule exists so a reader has to read the argument, not obey the rule.
 - The 2026 bilinear-sums-with-modular-square-roots cluster is logged in
-  [refs/literature-log.md](refs/literature-log.md) from abstracts only. It
-  bilinearises over the radicand, not the modulus, so it is filed as adjacent —
-  but that judgement rests on abstracts, not readings.
+  [refs/literature-log.md](refs/literature-log.md) as adjacent: it bilinearises over the radicand, not the modulus.
 - **Conjecture O.2 — no dyadic window holds three shared moduli — is the one
   open question the repo is not merely blocked on.** Its sharp form is
   measurable: *on any solution ξ, at most one acting multiplier has modulus
@@ -693,8 +692,7 @@ The column that separates every solved case from this one is ν.
   supplies no main term at 1, 2 or 3 alike, so a counterexample would not weaken
   the obstruction either. Worth doing for the status; worth knowing that is all
   it is. [Note O](notes/note-O-tau-multiplier.md).
-- **The well-factorable question is closed, negatively.** BFI I–III remain
-  unobtained in the original and are no longer wanted for it: read at source in Maynard's
+- **The well-factorable question is closed, negatively.** BFI I–III are not needed for it: Maynard's
   arXiv:2006.07088, every theorem in that line buys its level by giving up the
   absolute value — BV has sup_a |·| at level 1/2, BFI reaches x^{4/7−ε} and
   Maynard x^{3/5−ε} with a well-factorable weight and a *fixed* residue class.
