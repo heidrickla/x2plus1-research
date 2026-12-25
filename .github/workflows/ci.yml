@@ -43,12 +43,12 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      # Python compiles what the tests import; compiling all of sympy here took longer than its download.
       - name: Install
         timeout-minutes: 10
         run: |
           python -m venv .venv
-          .venv/bin/python -m pip install --quiet --upgrade pip
-          .venv/bin/python -m pip install --quiet -e ".[dev]"
+          .venv/bin/python -m pip install --quiet --no-compile -e ".[dev]"
 
       - name: Test suite
         timeout-minutes: 20
@@ -71,8 +71,7 @@ jobs:
         timeout-minutes: 10
         run: |
           python -m venv .venv
-          .venv/bin/python -m pip install --quiet --upgrade pip
-          .venv/bin/python -m pip install --quiet -e ".[dev]"
+          .venv/bin/python -m pip install --quiet --no-compile -e ".[dev]"
 
       - name: Smoke-run every experiment
         timeout-minutes: 20
