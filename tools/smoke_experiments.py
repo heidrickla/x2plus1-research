@@ -21,9 +21,11 @@ anything, and exp12 in particular has no data below X ~ 1000.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -59,11 +61,32 @@ SIZES: dict[str, list[str]] = {
     "exp19_composition_bound.py": ["1200"],
     "exp21_note_O_verifications.py": ["900"],
     "exp22_sign_alternation.py": ["900"],
-    "exp23_prose_claims_made_runnable.py": ["900"],
+    # Q, X and the square-free bound: given only Q, the other two run at full size.
+    "exp23_prose_claims_made_runnable.py": ["900", "900", "100000"],
     "exp24_doubly_dyadic.py": ["600"],
 }
 
 TIMEOUT = 300
+
+
+def run(script: Path) -> tuple[str, str]:
+    """Run one experiment: ok, fail or skip, and the line that says so."""
+    args = SIZES.get(script.name)
+    if args is None:
+        return "skip", "SKIP -- no size recorded; add one to SIZES"
+    t0 = time.time()
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), *args],
+            cwd=REPO, capture_output=True, text=True, timeout=TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        return "fail", f"TIMEOUT after {TIMEOUT}s at {' '.join(args)}"
+    dt = time.time() - t0
+    if proc.returncode == 0:
+        return "ok", f"ok    {dt:5.1f}s  ({' '.join(args)})"
+    last = (proc.stderr.strip().splitlines() or ["(no stderr)"])[-1]
+    return "fail", f"FAIL  {dt:5.1f}s  {last[:70]}"
 
 
 def main() -> int:
@@ -72,29 +95,12 @@ def main() -> int:
         print(f"no experiments found in {EXPERIMENTS}")
         return 1
     failures, skipped = [], 0
-    for script in scripts:
-        args = SIZES.get(script.name)
-        if args is None:
-            print(f"  {script.name:<34} SKIP -- no size recorded; add one to SIZES")
-            skipped += 1
-            continue
-        t0 = time.time()
-        try:
-            proc = subprocess.run(
-                [sys.executable, str(script), *args],
-                cwd=REPO, capture_output=True, text=True, timeout=TIMEOUT,
-            )
-        except subprocess.TimeoutExpired:
-            print(f"  {script.name:<34} TIMEOUT after {TIMEOUT}s at {' '.join(args)}")
-            failures.append(script.name)
-            continue
-        dt = time.time() - t0
-        if proc.returncode == 0:
-            print(f"  {script.name:<34} ok    {dt:5.1f}s  ({' '.join(args)})")
-        else:
-            last = (proc.stderr.strip().splitlines() or ["(no stderr)"])[-1]
-            print(f"  {script.name:<34} FAIL  {dt:5.1f}s  {last[:70]}")
-            failures.append(script.name)
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        for script, (outcome, line) in zip(scripts, pool.map(run, scripts), strict=True):
+            print(f"  {script.name:<34} {line}")
+            skipped += outcome == "skip"
+            if outcome == "fail":
+                failures.append(script.name)
 
     print()
     if failures:

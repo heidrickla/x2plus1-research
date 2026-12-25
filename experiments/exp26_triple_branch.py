@@ -151,6 +151,8 @@ def o15_coverage(sizes=(3000, 6000)):
     from x2plus1.polyseq import ratio_classes
 
     def win(ms):
+        if len(ms) < 2:
+            return len(ms)
         ms = sorted(ms)
         return max((sum(1 for q in ms if p <= q < 2 * p) for p in ms), default=0)
 
@@ -325,6 +327,8 @@ def bipartite_structure(X=5000):
 if __name__ == "__main__":
     main(int(sys.argv[1]) if len(sys.argv) > 1 else 3000,
          int(sys.argv[2]) if len(sys.argv) > 2 else 20_000_000)
-    o15_coverage()
+    # The quoted figures are at 3000 and 6000; a smaller X shrinks both.
+    o15_coverage((min(3000, int(sys.argv[1])), min(6000, 2 * int(sys.argv[1])))
+                 if len(sys.argv) > 1 else (3000, 6000))
     alternation_does_not_extend(min(3000, max(800, int(sys.argv[1]) if len(sys.argv) > 1 else 3000)))
     bipartite_structure(min(5000, max(1200, int(sys.argv[1]) if len(sys.argv) > 1 else 5000)))

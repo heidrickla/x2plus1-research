@@ -40,6 +40,7 @@ Usage:  python experiments/exp24_doubly_dyadic.py [X]
 """
 
 import sys
+from bisect import bisect_right
 from collections import defaultdict
 from math import sqrt
 
@@ -64,6 +65,8 @@ def incidence(values):
 
 def _window_count(shared):
     """Most shared moduli lying within a factor 2 of one another."""
+    if len(shared) < 2:
+        return len(shared)
     sh = sorted(shared)
     return max((sum(1 for q in sh if p <= q < 2 * p) for p in sh), default=0)
 
@@ -71,13 +74,18 @@ def _window_count(shared):
 def survey(values):
     """(max Gram banded, max Gram free, #banded pairs, #banded sharing >= 2)."""
     inc = incidence(values)
-    ns = sorted(inc)
+    cofactors = defaultdict(list)                 # modulus -> its cofactors, ascending
+    for n in sorted(inc):
+        for m in inc[n]:
+            cofactors[m].append(n)
     band = free = npairs = p2 = 0
-    for i, n1 in enumerate(ns):
-        for n2 in ns[i + 1:]:
-            sh = inc[n1] & inc[n2]
-            if not sh:
-                continue
+    for n1 in sorted(inc):
+        shared = defaultdict(list)                # n2 > n1 -> the moduli both have
+        for m in inc[n1]:
+            ns = cofactors[m]
+            for n2 in ns[bisect_right(ns, n1):]:
+                shared[n2].append(m)
+        for n2, sh in shared.items():
             g = _window_count(sh)
             free = max(free, g)
             if n2 < 2 * n1:                       # cofactors in one dyadic band

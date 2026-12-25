@@ -13,6 +13,7 @@ it is worth having the sieve be the primary tool rather than a convenience.
 from __future__ import annotations
 
 import random
+from functools import lru_cache
 
 from sympy import factorint, primerange
 from sympy.ntheory.residue_ntheory import sqrt_mod
@@ -28,22 +29,27 @@ def roots_of_minus_one(q: int) -> list[int]:
     """
     if q <= 0:
         raise ValueError("q must be positive")
+    return list(_roots_of_minus_one(q))
+
+
+@lru_cache(maxsize=1 << 17)
+def _roots_of_minus_one(q: int) -> tuple[int, ...]:
     if q == 1:
-        return [0]
+        return (0,)
     residues = [0]
     modulus = 1
     for p, e in sorted(factorint(q).items()):
         pe = p**e
         if p == 2:
             if e >= 2:
-                return []          # r^2 == -1 (mod 4) is insoluble
+                return ()          # r^2 == -1 (mod 4) is insoluble
             local = [1]
         elif p % 4 == 3:
-            return []              # -1 is a non-residue mod p
+            return ()              # -1 is a non-residue mod p
         else:
             r = sqrt_mod(-1, pe)
             if r is None:
-                return []
+                return ()
             r = int(r) % pe
             local = sorted({r, pe - r})
         # CRT-merge
@@ -54,7 +60,7 @@ def roots_of_minus_one(q: int) -> list[int]:
             for b in local
         ]
         modulus *= pe
-    return sorted(residues)
+    return tuple(sorted(residues))
 
 
 def rho(q: int) -> int:

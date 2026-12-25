@@ -52,7 +52,7 @@ jobs:
 
       - name: Test suite
         timeout-minutes: 20
-        run: .venv/bin/python -m pytest -q
+        run: .venv/bin/python -m pytest -q -n auto --dist worksteal
 
   experiments:
     name: experiments run

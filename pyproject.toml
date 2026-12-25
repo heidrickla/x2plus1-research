@@ -8,7 +8,7 @@ license-files = ["LICENSE"]
 dependencies = ["sympy>=1.12", "numpy>=1.26"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-xdist>=3.8"]
 
 [build-system]
 # PEP 639 license/license-files metadata needs 77+.
