@@ -11,7 +11,10 @@ Not part of pytest -- these take seconds to minutes each even at reduced sizes,
 and the suite should stay fast enough to run on every edit. Run it after
 changing anything in `x2plus1/`:
 
-    python tools/smoke_experiments.py
+    python tools/smoke_experiments.py [--jobs N]
+
+N run at once, as many as there are processors unless given. A container's CPU
+quota does not show in that count, so CI gives it.
 
 Sizes here are deliberately far below what the notes quote. A green run means
 "still executes and prints its table", not "reproduces the recorded numbers" --
@@ -21,6 +24,7 @@ anything, and exp12 in particular has no data below X ~ 1000.
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -90,13 +94,19 @@ def run(script: Path) -> tuple[str, str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Smoke-run every experiment.")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count(), help="experiments run at once")
+    jobs = parser.parse_args().jobs
     scripts = sorted(p for p in EXPERIMENTS.glob("exp*.py"))
     if not scripts:
         print(f"no experiments found in {EXPERIMENTS}")
         return 1
     failures, skipped = [], 0
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        for script, (outcome, line) in zip(scripts, pool.map(run, scripts), strict=True):
+    with ThreadPoolExecutor(jobs) as pool:
+        # The later experiments are the long ones: started first, none is left running alone.
+        running = {script: pool.submit(run, script) for script in reversed(scripts)}
+        for script in scripts:
+            outcome, line = running[script].result()
             print(f"  {script.name:<34} {line}")
             skipped += outcome == "skip"
             if outcome == "fail":

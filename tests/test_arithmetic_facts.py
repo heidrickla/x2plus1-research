@@ -5,6 +5,7 @@ lemmas in Note A.  If one of these fails, a note is wrong.
 """
 
 import math
+from functools import lru_cache
 
 import pytest
 from sympy import factorint
@@ -14,6 +15,7 @@ from x2plus1.factorization import (
     sieve_factor_x2plus1, sieve_shifted_square,
 )
 from x2plus1.gaussian import exact_div, norm
+from x2plus1.polyseq import ratio_classes
 from x2plus1.typeI import count_in_progression, type_i_x2plus1
 
 X_SMALL = 3000
@@ -391,8 +393,6 @@ def test_ratio_classes_agrees_with_an_independent_construction():
     from collections import defaultdict
     from math import gcd
 
-    from x2plus1.polyseq import ratio_classes
-
     X = 500
     mine = defaultdict(set)
     values = {x: x * x + 1 for x in range(1, X + 1)}
@@ -608,6 +608,26 @@ def test_two_points_destroy_c4_freeness_without_moving_kappa():
     assert cycles > 0
 
 
+#: The tests that read `_classes(3000)` run in one worker, which computes it once.
+over_classes_to_3000 = pytest.mark.xdist_group("classes to 3000")
+
+
+@lru_cache(maxsize=1)
+def _classes(X):
+    """`ratio_classes(X)` as the classes with two or more moduli and, of the rest, M = b - a.
+
+    A statement about two moduli of one class says nothing of the 99.9% that have one.
+    """
+    rich, single = {}, []
+    for (a, b), ms in ratio_classes(X).items():
+        if len(ms) > 1:
+            rich[a, b] = ms
+        else:
+            single.append(b - a)
+    return rich, single
+
+
+@over_classes_to_3000
 def test_odd_squarefree_M_always_has_a_prime_not_dividing_V():
     """The pigeonhole that removes O.7's primality hypothesis.
 
@@ -626,10 +646,8 @@ def test_odd_squarefree_M_always_has_a_prime_not_dividing_V():
 
     from sympy import factorint
 
-    from x2plus1.polyseq import ratio_classes
-
     checked = squarefree = 0
-    for (a, b), ms in ratio_classes(3000).items():
+    for (a, b), ms in _classes(3000)[0].items():
         M = b - a
         if M < 2 or M % 2 == 0:
             continue
@@ -655,6 +673,7 @@ def test_odd_squarefree_M_always_has_a_prime_not_dividing_V():
     assert checked > 50 and squarefree > 20
 
 
+@over_classes_to_3000
 def test_p_divides_V_exactly_when_the_local_subcase_agrees():
     """p | V <=> the two moduli sit in the SAME local subcase at p.
 
@@ -683,10 +702,8 @@ def test_p_divides_V_exactly_when_the_local_subcase_agrees():
     """
     from math import isqrt
     from sympy import factorint
-    from x2plus1.polyseq import ratio_classes
-
     tot = same_div = diff_ndiv = 0
-    for (a, b), ms in ratio_classes(3000).items():
+    for (a, b), ms in _classes(3000)[0].items():
         M = b - a
         if M < 3 or M % 2 == 0:
             continue
@@ -716,6 +733,7 @@ def test_p_divides_V_exactly_when_the_local_subcase_agrees():
     assert same_div > 10 and diff_ndiv > 100 and tot > 500
 
 
+@over_classes_to_3000
 def test_O8_hypothesis_is_proved_below_the_plucker_threshold():
     """O.8's open hypothesis gcd(V,M) = 1 is a THEOREM when M/sqrt(D) is small.
 
@@ -743,10 +761,8 @@ def test_O8_hypothesis_is_proved_below_the_plucker_threshold():
     """
     from math import gcd, isqrt, sqrt
 
-    from x2plus1.polyseq import ratio_classes
-
     below = odd_below = 0
-    for (a, b), ms in ratio_classes(3000).items():
+    for (a, b), ms in _classes(3000)[0].items():
         M = b - a
         if M < 3:
             continue
@@ -775,6 +791,7 @@ def test_O8_hypothesis_is_proved_below_the_plucker_threshold():
     assert below > 100 and odd_below > 40
 
 
+@over_classes_to_3000
 def test_the_sign_argument_needs_only_an_odd_prime_exactly_dividing_M():
     """O.9 generalises off M odd squarefree, and reaches M even.
 
@@ -802,10 +819,8 @@ def test_the_sign_argument_needs_only_an_odd_prime_exactly_dividing_M():
 
     from sympy import factorint
 
-    from x2plus1.polyseq import ratio_classes
-
     checked = 0
-    for (a, b), ms in ratio_classes(2000).items():
+    for (a, b), ms in _classes(3000)[0].items():
         M = b - a
         if M < 4 or M % 2:                       # M EVEN only
             continue
@@ -832,6 +847,7 @@ def test_the_sign_argument_needs_only_an_odd_prime_exactly_dividing_M():
     assert checked > 200
 
 
+@over_classes_to_3000
 def test_the_sign_arguments_blind_spot_is_enriched_among_rich_classes():
     """M = 2^e carries no odd prime, so the sign argument says nothing there --
     and those classes are exactly the modulus-rich ones.
@@ -852,10 +868,9 @@ def test_the_sign_arguments_blind_spot_is_enriched_among_rich_classes():
     So the blind spot is not a small uniform residue. It is concentrated on the
     configurations where a triple is most likely to be found if one exists.
     """
-    from x2plus1.polyseq import ratio_classes
-
-    rows = [(len(ms), (b - a) & (b - a - 1) == 0)
-            for (a, b), ms in ratio_classes(3000).items() if b - a >= 3]
+    rich_classes, single = _classes(3000)
+    moduli = [(len(ms), b - a) for (a, b), ms in rich_classes.items()] + [(1, M) for M in single]
+    rows = [(n, M & (M - 1) == 0) for n, M in moduli if M >= 3]
     base = sum(1 for n, p in rows if p) / len(rows)
     rich = [r for r in rows if r[0] >= 5]
     rich_rate = sum(1 for n, p in rich if p) / len(rich)

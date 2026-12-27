@@ -151,6 +151,8 @@ def test_phi_squared_is_the_smallest_fundamental_automorph():
         if r * r == D:
             continue
         for u in range(1, 60000):
+            if u * D ** 0.5 > best[0]:
+                break                 # t > u sqrt(D), so eps > u sqrt(D): no smaller one is left
             v = D * u * u + 4
             t = isqrt(v)
             if t * t == v:

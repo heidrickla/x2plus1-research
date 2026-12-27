@@ -186,14 +186,12 @@ def d_axis(X: int) -> None:
         cls = defaultdict(set)
         for i in range(len(vals)):
             for j in range(i + 1, len(vals)):
+                if vals[j] >= 2 * vals[i]:                    # b/a is this ratio: not one band
+                    break
                 g = gcd(vals[i], vals[j])
                 if g > 1:
-                    a, b = vals[i] // g, vals[j] // g
-                    if a < b:
-                        cls[(a, b)].add(g)
+                    cls[(vals[i] // g, vals[j] // g)].add(g)
         for (a, b), ms in cls.items():
-            if b / a >= 2:
-                continue
             ms = sorted(m for m in ms if m > 1)
             for i in range(len(ms) - 1):
                 if ms[i + 1] < 2 * ms[i]:

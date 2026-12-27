@@ -206,19 +206,35 @@ def ladder(X: int) -> list[PolySequence]:
 
 
 def ratio_classes(X: int) -> dict[tuple[int, int], list[int]]:
-    """{(a, b): sorted shared moduli} over every reduced ratio with x < y <= X."""
-    from collections import defaultdict
+    """{(a, b): sorted shared moduli} over every reduced ratio with x < y <= X.
+
+    a*m = x^2+1 grows with x, so a class meets each of its moduli once and in
+    ascending order: they are appended, with nothing to deduplicate or sort.
+
+    The garbage collector waits: it would walk the growing million of classes over and
+    over, and nothing here can form a cycle.
+    """
+    import gc
     from math import gcd
 
+    collecting = gc.isenabled()
+    gc.disable()
     sq = [x * x + 1 for x in range(X + 1)]
-    out: dict[tuple[int, int], set[int]] = defaultdict(set)
+    out: dict[tuple[int, int], list[int]] = {}
     for x in range(1, X + 1):
         sx = sq[x]
-        for y in range(x + 1, X + 1):
-            g = gcd(sx, sq[y])
+        for sy in sq[x + 1:]:
+            g = gcd(sx, sy)
             if g > 1:
-                out[(sx // g, sq[y] // g)].add(g)
-    return {k: sorted(v) for k, v in out.items()}
+                key = (sx // g, sy // g)
+                ms = out.get(key)
+                if ms is None:
+                    out[key] = [g]
+                else:
+                    ms.append(g)
+    if collecting:
+        gc.enable()
+    return out
 
 
 def close_pairs(classes: dict[tuple[int, int], list[int]]):

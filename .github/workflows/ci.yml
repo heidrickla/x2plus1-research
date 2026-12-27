@@ -26,6 +26,11 @@ concurrency:
 # The forge holds main and GitHub mirrors it; both run these jobs. The forge's setup-python toolcache is
 # shared between jobs, so installs go into a job venv, and it ignores a job's timeout-minutes, so steps
 # carry their own.
+# A job has four processors on either, but on the forge it sees all of the machine's, so the number run at once
+# is given here, and NumPy starts no threads of its own beside them.
+env:
+  OPENBLAS_NUM_THREADS: 1
+
 jobs:
   tests:
     name: tests (py${{ matrix.python-version }})
@@ -43,16 +48,18 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      # Python compiles what the tests import; compiling all of sympy here took longer than its download.
+      # Compiling all of sympy took longer than its download, so one import compiles what the tests use, before
+      # four processes would each do it.
       - name: Install
         timeout-minutes: 10
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --quiet --no-compile -e ".[dev]"
+          .venv/bin/python -c "import numpy, sympy, pytest, xdist"
 
       - name: Test suite
         timeout-minutes: 20
-        run: .venv/bin/python -m pytest -q -n auto --dist worksteal
+        run: .venv/bin/python -m pytest -q -n 4 --dist loadgroup
 
   experiments:
     name: experiments run
@@ -72,7 +79,8 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --quiet --no-compile -e ".[dev]"
+          .venv/bin/python -c "import numpy, sympy, pytest, xdist"
 
       - name: Smoke-run every experiment
         timeout-minutes: 20
-        run: .venv/bin/python tools/smoke_experiments.py
+        run: .venv/bin/python tools/smoke_experiments.py --jobs 4

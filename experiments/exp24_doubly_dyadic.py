@@ -86,12 +86,14 @@ def survey(values):
             for n2 in ns[bisect_right(ns, n1):]:
                 shared[n2].append(m)
         for n2, sh in shared.items():
-            g = _window_count(sh)
-            free = max(free, g)
+            g = 1 if len(sh) == 1 else _window_count(sh)      # nearly every pair shares one
+            if g > free:
+                free = g
             if n2 < 2 * n1:                       # cofactors in one dyadic band
                 npairs += 1
-                band = max(band, g)
                 p2 += g >= 2
+                if g > band:
+                    band = g
     return band, free, npairs, p2
 
 
